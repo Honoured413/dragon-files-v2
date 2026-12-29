@@ -27,6 +27,7 @@ enum class Category(val label: String, val exts: Set<String> = emptySet()) {
     PHOTOS("Photos"),
     DOCUMENTS("Documents", setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "odt", "csv", "rtf", "epub")),
     ARCHIVES("Archives", setOf("zip", "rar", "7z", "tar", "gz", "tgz")),
+    AUDIO("Audio", setOf("mp3", "m4a", "wav", "flac", "ogg", "aac")),
     OTHER("Other"),
 }
 
@@ -100,6 +101,21 @@ object FileOps {
     fun dirSize(f: File): Long =
         if (!f.isDirectory) f.length()
         else f.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    fun categorySize(ctx: Context, cat: Category): Long = when (cat) {
+        Category.PHOTOS -> mediaSize(ctx, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+        Category.VIDEOS -> mediaSize(ctx, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+        Category.AUDIO -> mediaSize(ctx, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)
+        else -> category(ctx, cat, SortBy.NAME).sumOf { it.size }
+    }
+
+    private fun mediaSize(ctx: Context, uri: Uri): Long {
+        var total = 0L
+        ctx.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)?.use { c ->
+            while (c.moveToNext()) total += c.getLong(0)
+        }
+        return total
+    }
 
     fun delete(f: File): Boolean = if (f.isDirectory) f.deleteRecursively() else f.delete()
 

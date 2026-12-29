@@ -21,6 +21,7 @@ val AccentChoices: Map<String, Color> = linkedMapOf(
 
 /** Themes: pure-black AMOLED base, with a few colour pairings. */
 enum class ThemeKind(val label: String) {
+    NAVY("Navy & Violet"),
     BLACK_WHITE("Black & White"),
     ORANGE_BLACK("Orange & Black"),
     BLACK_ACCENT("Black + Accent"),
@@ -29,8 +30,9 @@ enum class ThemeKind(val label: String) {
 data class DragonColors(val bg: Color, val surface: Color, val accent: Color, val text: Color, val muted: Color)
 
 fun colorsFor(kind: ThemeKind, accentName: String): DragonColors {
-    val accent = AccentChoices[accentName] ?: Color(0xFFFF7A00)
+    val accent = AccentChoices[accentName] ?: Color(0xFF7C6CFF)
     return when (kind) {
+        ThemeKind.NAVY -> DragonColors(Color(0xFF121A36), Color(0xFF1B2446), accent, Color.White, Color(0xFF9AA3C7))
         ThemeKind.BLACK_WHITE -> DragonColors(Color.Black, Color(0xFF0D0D0D), Color.White, Color.White, Color(0xFF9A9A9A))
         ThemeKind.ORANGE_BLACK -> DragonColors(Color.Black, Color(0xFF0C0C0C), Color(0xFFFF7A00), Color.White, Color(0xFF8C8C8C))
         ThemeKind.BLACK_ACCENT -> DragonColors(Color.Black, Color(0xFF0B0B0B), accent, Color.White, Color(0xFF8C8C8C))

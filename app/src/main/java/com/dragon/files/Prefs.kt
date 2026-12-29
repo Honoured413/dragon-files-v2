@@ -8,14 +8,14 @@ import androidx.compose.runtime.setValue
 /** Persisted user settings: theme, accent colour, and the animation switch. */
 object Prefs {
     private const val FILE = "dragon_prefs"
-    var themeName by mutableStateOf("ORANGE_BLACK"); private set
-    var accentName by mutableStateOf("ORANGE"); private set
+    var themeName by mutableStateOf("NAVY"); private set
+    var accentName by mutableStateOf("VIOLET"); private set
     var animations by mutableStateOf(false); private set
 
     fun load(ctx: Context) {
         val p = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        themeName = p.getString("theme", themeName) ?: themeName
-        accentName = p.getString("accent", accentName) ?: accentName
+        themeName = p.getString("theme", "NAVY") ?: themeName
+        accentName = p.getString("accent", "VIOLET") ?: accentName
         animations = p.getBoolean("animations", false)
     }
 
