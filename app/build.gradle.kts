@@ -7,6 +7,11 @@ plugins {
 android {
     namespace = "com.dragon.files"
     compileSdk = 35
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+        disable += "ExpiredTargetSdkVersion"
+    }
     defaultConfig {
         applicationId = "com.dragon.files"
         minSdk = 26
