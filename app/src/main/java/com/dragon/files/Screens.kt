@@ -29,6 +29,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.graphics.BitmapFactory
+import android.media.ThumbnailUtils
+import android.provider.MediaStore
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -58,6 +70,48 @@ fun categoryOf(item: FileItem): Category = when {
     else -> Category.OTHER
 }
 
+fun loadThumb(ctx: android.content.Context, f: FileItem): android.graphics.Bitmap? {
+    if (f.isDir) return null
+    return try {
+        when {
+            f.ext in setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "bmp") -> {
+                val o = BitmapFactory.Options().apply { inSampleSize = 8 }
+                BitmapFactory.decodeFile(f.file.absolutePath, o)
+            }
+            f.ext in setOf("mp4", "mkv", "avi", "mov", "webm", "3gp") ->
+                ThumbnailUtils.createVideoThumbnail(f.file.absolutePath, MediaStore.Video.Thumbnails.MINI_KIND)
+            f.ext == "apk" -> {
+                val pm = ctx.packageManager
+                val info = pm.getPackageArchiveInfo(f.file.absolutePath, 0)
+                info?.applicationInfo?.let { ai ->
+                    ai.sourceDir = f.file.absolutePath
+                    ai.publicSourceDir = f.file.absolutePath
+                    ai.loadIcon(pm).toBitmap(128, 128)
+                }
+            }
+            else -> null
+        }
+    } catch (e: Throwable) {
+        null
+    }
+}
+
+@Composable
+fun Thumb(f: FileItem, size: Dp, background: Color) {
+    val ctx = LocalContext.current
+    val bmp by produceState<ImageBitmap?>(initialValue = null, f.file.path) {
+        value = withContext(Dispatchers.IO) { loadThumb(ctx, f)?.asImageBitmap() }
+    }
+    Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(background), contentAlignment = Alignment.Center) {
+        val b = bmp
+        if (b != null) {
+            Image(bitmap = b, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Icon(iconFor(f), null, tint = Color.White)
+        }
+    }
+}
+
 fun fileDate(ms: Long): String = SimpleDateFormat("dd/MM/yy", Locale.US).format(Date(ms))
 
 @Composable
@@ -69,6 +123,7 @@ fun HomeScreen(
     onOverview: () -> Unit,
     onFile: (FileItem) -> Unit,
     onClean: () -> Unit,
+    onStorage: () -> Unit,
 ) {
     val c = LocalDragon.current
     val used = usage.total - usage.free
@@ -92,6 +147,7 @@ fun HomeScreen(
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
                 .background(Brush.linearGradient(listOf(Color(0xFF6C7BFF), Color(0xFF9A6CFF))))
+                .clickable(onClick = onStorage)
                 .padding(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -151,9 +207,7 @@ fun RecentRow(item: FileItem, onClick: () -> Unit) {
             .clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(catColor(categoryOf(item))), contentAlignment = Alignment.Center) {
-            Icon(iconFor(item), null, tint = Color.White)
-        }
+        Thumb(item, 42.dp, catColor(categoryOf(item)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(item.name, color = c.text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -311,7 +365,7 @@ fun FilesScreen(
                                 pair.forEachIndexed { i, f ->
                                     FolderCard(
                                         f, folderColor(row * 2 + i), selected.contains(f.file), selectMode, Modifier.weight(1f),
-                                        onClick = { onOpen(f) }, onLong = { onLong(f) },
+                                        onClick = { onOpen(f) }, onLong = { onLong(f) }, onMore = { onMore(f) },
                                     )
                                 }
                                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -353,7 +407,7 @@ fun FilesScreen(
 @Composable
 fun FolderCard(
     f: FileItem, color: Color, selected: Boolean, selectMode: Boolean,
-    modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit,
+    modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit, onMore: () -> Unit,
 ) {
     Column(
         modifier.clip(RoundedCornerShape(20.dp)).background(color)
@@ -364,6 +418,8 @@ fun FolderCard(
             Spacer(Modifier.weight(1f))
             if (selectMode) {
                 Icon(if (selected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank, null, tint = Color.White)
+            } else {
+                IconButton(onClick = onMore, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.MoreVert, "More", tint = Color.White) }
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -384,9 +440,7 @@ fun FileCard(
             .combinedClickable(onClick = onClick, onLongClick = onLong).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(catColor(categoryOf(f))), contentAlignment = Alignment.Center) {
-            Icon(iconFor(f), null, tint = Color.White)
-        }
+        Thumb(f, 52.dp, catColor(categoryOf(f)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(f.name, color = c.text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)

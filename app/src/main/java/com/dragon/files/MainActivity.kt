@@ -156,6 +156,7 @@ fun App() {
             "details" -> detailsFor = item
             "delete" -> deleteFor = listOf(item.file)
             "extract" -> extractFile(item.file)
+            "paste" -> doPaste()
         }
     }
 
@@ -312,6 +313,7 @@ fun App() {
                         onOverview = { push(Route.Overview) },
                         onFile = { openItem(it) },
                         onClean = { push(Route.Dir(downloads)) },
+                        onStorage = { push(Route.Dir(FileOps.root)) },
                     )
                     Route.Overview -> OverviewScreen(
                         usage = usage,
@@ -375,7 +377,7 @@ fun App() {
     }
 
     menuFor?.let { item ->
-        ActionSheet(item, isArchive = item.ext in ArchiveTool.supported, onDismiss = { menuFor = null }, onAction = { key ->
+        ActionSheet(item, isArchive = item.ext in ArchiveTool.supported, canPaste = Clipboard.hasItems, onDismiss = { menuFor = null }, onAction = { key ->
             menuFor = null
             handleMenu(item, key)
         })

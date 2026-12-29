@@ -125,18 +125,17 @@ fun ProgressDialog(title: String, onCancel: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ActionSheet(item: FileItem, isArchive: Boolean = false, onDismiss: () -> Unit, onAction: (String) -> Unit) {
+fun ActionSheet(item: FileItem, isArchive: Boolean, canPaste: Boolean, onDismiss: () -> Unit, onAction: (String) -> Unit) {
     val c = LocalDragon.current
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface) {
         Text(item.name, color = c.text, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), maxLines = 1)
         val actions = listOfNotNull(
-            Triple("open", "Open", Icons.Default.OpenInNew),
-            if (isArchive) Triple("extract", "Extract here", Icons.Default.Unarchive) else null,
-            Triple("share", "Share", Icons.Default.Share),
             Triple("rename", "Rename", Icons.Default.Edit),
+            if (isArchive) Triple("extract", "Extract here", Icons.Default.Unarchive) else null,
             Triple("copy", "Copy", Icons.Default.ContentCopy),
-            Triple("move", "Move (cut)", Icons.Default.ContentCut),
+            if (canPaste) Triple("paste", "Paste here", Icons.Default.ContentPaste) else null,
             Triple("details", "Details", Icons.Default.Info),
+            Triple("share", "Share", Icons.Default.Share),
             Triple("delete", "Delete", Icons.Default.Delete),
         )
         actions.forEach { (key, label, icon) ->
