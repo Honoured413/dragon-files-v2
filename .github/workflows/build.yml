@@ -1,0 +1,61 @@
+name: Build Dragon Files APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Set up Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+          add-to-path: true
+
+      - name: Create empty libpthread stub
+        run: |
+          mkdir -p stubs
+          ar rcs stubs/libpthread.a
+
+      - name: Build Rust engine for Android
+        working-directory: rust
+        env:
+          RUSTFLAGS: "-L ${{ github.workspace }}/stubs"
+        run: |
+          cargo ndk --platform 26 -t arm64-v8a -t armeabi-v7a -t x86_64 \
+            -o ../app/src/main/jniLibs build --release
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Generate Gradle wrapper
+        run: gradle wrapper --gradle-version 8.9
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DragonFiles-release
+          path: app/build/outputs/apk/release/*.apk
