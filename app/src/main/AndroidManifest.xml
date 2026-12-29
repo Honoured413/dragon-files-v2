@@ -8,6 +8,7 @@
 
     <application
         android:name=".DragonApp"
+        android:requestLegacyExternalStorage="true"
         android:label="Dragon Files"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
